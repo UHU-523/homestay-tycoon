@@ -1,0 +1,11 @@
+# temp files
+_*.json
+_*.js
+_*.txt
+
+# OS
+.DS_Store
+Thumbs.db
+
+# logs
+*.log

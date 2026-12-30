@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>在民宿当老板的日子</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23b5653a'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23fff' font-family='serif'%3E民%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- 开始界面 -->
+  <section class="overlay show" id="startOverlay">
+    <div class="start-card">
+      <div class="brand">
+        <span class="seal">民宿</span>
+        <h1>在民宿当老板的日子</h1>
+        <p>从一块地、一间房开始，亲手造房子、招人经营、攒口碑，做成连锁民宿帝国</p>
+      </div>
+      <div class="intro-text">在全国地图自由选点买地，亲手拖拽规划每一间客房、走廊与庭院，招聘员工、定价经营，应对真实日期与节假日的客流波动，把小民宿做成口碑连锁。</div>
+      <div class="features">
+        <div class="feature"><span class="f-icon">🗺️</span><b>全国选址</b><em>地图自由点选，地价·风景·客源随城市而定</em></div>
+        <div class="feature"><span class="f-icon">🏠</span><b>自由建造</b><em>拖拽规划房间、楼梯、庭院与户外设施</em></div>
+        <div class="feature"><span class="f-icon">👥</span><b>招聘经营</b><em>五类员工，星级越高人才质量越高</em></div>
+        <div class="feature"><span class="f-icon">📅</span><b>真实日历</b><em>国内节假日、天气与事件影响客流</em></div>
+        <div class="feature"><span class="f-icon">📈</span><b>攒口碑扩张</b><em>评分冲星，从一间房做到连锁民宿</em></div>
+        <div class="feature"><span class="f-icon">🚗</span><b>接送服务</b><em>买车雇司机，接送机场车站增加收入</em></div>
+      </div>
+      <button class="btn-primary" id="startBtn" type="button">开始选址 →</button>
+      <button class="btn-primary continue" id="continueBtn" type="button" hidden>继续上次经营</button>
+    </div>
+  </section>
+
+  <!-- 选址界面（地图自由选点） -->
+  <section class="select-overlay" id="selectOverlay" hidden>
+    <div id="mapContainer"></div>
+    <div class="select-panel">
+      <h2>🏞️ 在地图上点选民宿位置</h2>
+      <p class="select-tip">点击地图任意位置，系统会识别所在城市并估算地价</p>
+      <div class="select-info" id="selectInfo">尚未选点</div>
+      <div class="select-actions">
+        <button class="btn-primary" id="confirmSelectBtn" type="button">确认买地</button>
+        <button class="btn-ghost" id="cancelSelectBtn" type="button">返回</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 经营主界面 -->
+  <main class="game-ui" id="gameUI" hidden>
+    <!-- 顶部 HUD -->
+    <header class="hud">
+      <div class="hud-brand"><span class="seal">民宿</span><span id="hudCity">—</span></div>
+      <div class="hud-stats">
+        <div class="stat"><span class="stat-label">日期</span><b id="hudDay">—</b></div>
+        <div class="stat"><span class="stat-label">资金</span><b id="hudMoney">0</b><span class="unit">万</span></div>
+        <div class="stat"><span class="stat-label">评分</span><b id="hudScore">0</b><span class="unit">星</span></div>
+        <div class="stat"><span class="stat-label">累计净利</span><b id="hudNet">0</b><span class="unit">万</span></div>
+      </div>
+      <div class="main-tabs">
+        <button data-view="house" class="active" type="button">🏠 房子</button>
+        <button data-view="map" type="button">🗺️ 地图</button>
+        <button data-view="marketing" type="button">📣 宣传</button>
+        <button id="helpBtn" class="help-btn" type="button" aria-label="玩法说明">？</button>
+      </div>
+    </header>
+
+    <!-- 3D 建房预览 -->
+    <div class="scene3d" id="scene3d">
+      <canvas id="sceneCanvas"></canvas>
+      <div class="scene-legend" id="sceneLegend">
+        <div class="lg-row"><i class="lg-dot occupied"></i>已入住</div>
+        <div class="lg-row"><i class="lg-dot booked"></i>明天预定</div>
+        <div class="lg-row"><i class="lg-dot vacant"></i>空闲</div>
+        <div class="lg-row"><i class="lg-dot dirty"></i>很脏（保洁不足）</div>
+      </div>
+      <div class="scene-tip">选择「周边设施」后点击地块放置</div>
+    </div>
+
+    <!-- 左下角实时经营面板 -->
+    <div class="corner-panel" id="cornerPanel">
+      <div class="cp-tabs">
+        <button data-cptab="today" class="active" type="button">实时</button>
+        <button data-cptab="week" type="button">周表</button>
+        <button data-cptab="month" type="button">月表</button>
+        <button data-cptab="review" type="button">评价</button>
+        <button data-cptab="tip" type="button">助手</button>
+      </div>
+      <div class="cp-body" id="cpBody"></div>
+      <canvas class="cp-chart" id="cpChart" width="360" height="120"></canvas>
+    </div>
+
+    <!-- 左侧：建筑与经营面板 -->
+    <aside class="panel left">
+      <div class="panel-section">
+        <h3>🏠 建筑与楼层</h3>
+        <div class="floor-tabs" id="floorTabs"></div>
+        <button class="btn-mini floor-add" id="addFloorBtn" type="button">➕ 加盖一层（30万）</button>
+        <div class="tool-btns" id="toolBtns">
+          <button data-tool="room" class="active" type="button">🛏️ 房间</button>
+          <button data-tool="corridor" type="button">🚪 走廊</button>
+          <button data-tool="stair" type="button">🪜 楼梯</button>
+          <button data-tool="balcony" type="button">🌅 阳台</button>
+          <button data-tool="public" type="button">🏛️ 公共区</button>
+          <button data-tool="canteen" type="button">🍜 饭堂</button>
+          <button data-tool="cleaning" type="button">🧽 保洁间</button>
+          <button data-tool="garden" type="button">🌳 景观</button>
+          <button data-tool="parking" type="button">🅿️ 停车</button>
+          <button data-tool="play" type="button">🎡 游乐</button>
+          <button data-tool="eraser" type="button">🧹 擦除</button>
+        </div>
+        <div class="hint">拖拽绘制；滚轮缩放；浅色地面=院子（可放停车场/景观）；多层需楼梯、一楼需公共区；饭堂→厨师、保洁间→保洁、公共区→前台、停车场→买车→司机</div>
+      </div>
+      <div class="panel-section">
+        <h3>🎨 装修与风格</h3>
+        <div class="form-row"><label>装修 <b id="valDecor">精装</b></label><input type="range" id="inDecor" min="0" max="3" value="2" /></div>
+        <div class="form-row">
+          <label>风格</label>
+          <div class="style-btns" id="styleBtns">
+            <button data-style="xinjie" class="active">粉墙黛瓦</button>
+            <button data-style="zhedong">浙东青砖</button>
+            <button data-style="modern">现代白</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel-section">
+        <h3>🏗️ 建设与地块</h3>
+        <button class="btn-mini facility-btn" id="facilityBtn" type="button">🏗️ 周边设施</button>
+        <button class="btn-mini facility-btn vehicle-btn" id="vehicleBtn" type="button">🚗 购买车辆</button>
+        <button class="btn-mini plot-btn" id="buyPlotBtn" type="button">🟫 扩建地块（50万）</button>
+      </div>
+      <div class="panel-section">
+        <h3>💰 定价</h3>
+        <div class="form-row"><label>房价 <b id="valPrice">—</b> 元/晚</label><input type="range" id="inPrice" min="0.6" max="1.5" step="0.05" value="1.0" /></div>
+        <div class="hint" id="priceHint"></div>
+      </div>
+    </aside>
+
+    <!-- 右侧：员工与经营 -->
+    <aside class="panel right">
+      <div class="panel-section">
+        <h3>👥 员工</h3>
+        <div class="staff-list" id="staffList"></div>
+      </div>
+      <div class="panel-section">
+        <h3>🛏️ 房间一览表 <button class="btn-mini table-btn" id="roomTableBtn" type="button">📊 大表</button></h3>
+        <div class="room-list" id="roomList"></div>
+      </div>
+      <div class="panel-section">
+        <h3>📊 经营概况</h3>
+        <div class="stat-grid" id="statGrid"></div>
+        <button class="btn-mini report-btn" id="reportBtn" type="button">📊 查看日报 / 周报 / 月报</button>
+      </div>
+      <div class="panel-section">
+        <h3>📅 未来 7 天</h3>
+        <div class="forecast" id="forecast"></div>
+      </div>
+      <div class="clock-controls">
+        <button class="btn-primary play-btn" id="playBtn" type="button">▶ 开始经营</button>
+        <div class="speed-btns">
+          <button data-speed="1" class="active" type="button">1x</button>
+          <button data-speed="2" type="button">2x</button>
+          <button data-speed="4" type="button">4x</button>
+          <button data-speed="8" type="button">8x</button>
+        </div>
+      </div>
+      <div class="panel-section">
+        <h3>📜 经营日志</h3>
+        <div class="log" id="log"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 命名弹窗 -->
+  <div class="modal" id="nameModal" hidden>
+    <div class="modal-card">
+      <h2>🏡 给民宿起个名字</h2>
+      <p>起一个响亮的名字，客人更容易记住</p>
+      <input type="text" class="name-input" id="innNameInput" maxlength="12" placeholder="如：山野小筑 / 云间民宿" autofocus />
+      <div class="name-actions">
+        <button class="btn-ghost" id="nameSkip" type="button">先用默认名</button>
+        <button class="btn-primary" id="nameConfirm" type="button">开业 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 每月结算弹窗 -->
+  <div class="modal" id="dayModal" hidden>
+    <div class="modal-card report-card">
+      <h2 id="reportTitle">月结算</h2>
+      <div class="report-body report-body-fixed" id="dayReportBody"></div>
+      <button class="btn-primary report-fixed-btn" id="reportClose" type="button">继续经营</button>
+    </div>
+  </div>
+
+  <!-- 报表弹窗 -->
+  <div class="modal" id="reportModal" hidden>
+    <div class="modal-card report-card">
+      <h2>📊 经营报表</h2>
+      <div class="tab-btns">
+        <button id="tabToday" class="active" type="button">今日</button>
+        <button id="tabWeek" type="button">周报</button>
+        <button id="tabMonth" type="button">月报</button>
+      </div>
+      <div class="report-body" id="reportBody"></div>
+      <button class="btn-primary" id="reportModalClose" type="button">关闭</button>
+    </div>
+  </div>
+
+  <!-- 招聘弹窗 -->
+  <div class="modal" id="recruitModal" hidden>
+    <div class="modal-card recruit-card">
+      <h2 id="recruitTitle">招聘</h2>
+      <div class="recruit-actions">
+        <button class="btn-mini" id="recruitSmall" type="button">小范围（5 份简历）</button>
+        <button class="btn-mini" id="recruitLarge" type="button">大范围（10 份简历）</button>
+      </div>
+      <div class="resume-list" id="resumeList"></div>
+      <button class="btn-ghost" id="recruitClose" type="button">关闭</button>
+    </div>
+  </div>
+
+  <!-- 宣传营销弹窗 -->
+  <div class="modal" id="marketingModal" hidden>
+    <div class="modal-card">
+      <h2>📣 宣传营销</h2>
+      <p class="mk-tip">投放营销活动可临时提升客流，活动期间自动生效</p>
+      <div class="marketing-list" id="marketingList"></div>
+      <div class="active-mk" id="activeMk"></div>
+      <button class="btn-ghost" id="marketingClose" type="button">关闭</button>
+    </div>
+  </div>
+
+  <!-- 周边设施弹窗 -->
+  <div class="modal" id="facilityModal" hidden>
+    <div class="modal-card">
+      <h2>🏗️ 周边设施</h2>
+      <p class="mk-tip">选择设施后，点击俯视图地块放置（自动扣款）</p>
+      <div class="facility-list" id="facilityList"></div>
+      <button class="btn-ghost" id="facilityClose" type="button">关闭</button>
+    </div>
+  </div>
+
+  <!-- 车辆弹窗 -->
+  <div class="modal" id="vehicleModal" hidden>
+    <div class="modal-card">
+      <h2>🚗 购买车辆</h2>
+      <p class="mk-tip">车辆用于司机接送旅客（机场/车站/景点），需先雇司机</p>
+      <div class="vehicle-list" id="vehicleList"></div>
+      <button class="btn-ghost" id="vehicleClose" type="button">关闭</button>
+    </div>
+  </div>
+
+  <!-- 房间大表弹窗 -->
+  <div class="modal" id="roomTableModal" hidden>
+    <div class="modal-card room-table-card">
+      <h2>🛏️ 房间一览大表</h2>
+      <div class="room-table" id="roomTable"></div>
+      <button class="btn-ghost" id="roomTableClose" type="button">关闭</button>
+    </div>
+  </div>
+
+  <!-- 玩法说明弹窗 -->
+  <div class="modal" id="helpModal" hidden>
+    <div class="modal-card help-card">
+      <h2>？ 玩法说明</h2>
+      <div class="help-body">
+        <h3>🏗️ 建造（拖拽画格子）</h3>
+        <p><b>🛏️ 房间</b>：拖拽画客房，面积≥6㎡；小房(6-10㎡) / 中房(10-16㎡) / 大套房(>16㎡)，房价按面积×基准价（0.5万/㎡）。</p>
+        <p><b>🚪 走廊</b>：连通房间与楼梯。 <b>🪜 楼梯</b>：多层必需，面积≥楼层数；一层确定位置后自动复制到新楼层。</p>
+        <p><b>🌅 阳台</b>：装饰可选。 <b>🏛️ 公共区</b>：一楼必备（缺了客流×0.6），也是招前台的前提。</p>
+        <p><b>🍜 饭堂</b>：有了它 + 厨师才能卖餐（餐饮收入 +30%）。</p>
+        <p><b>🧽 保洁间</b>：每 1 格可服务 6 间房；保洁间容量不够 → 房间会变脏、不能出租。</p>
+        <p><b>🌳 景观 / 🅿️ 停车 / 🎡 游乐</b>：仅一楼院子（房子外），按面积提升 风景 / 交通 / 体验，每类上限 40 分。<b>有停车场才能买车</b>。</p>
+        <p><b>加盖楼层</b>：30 万/层，上层不能超出一楼下层外轮廓（虚线参考）；<b>扩建地块</b>：50 万，长宽各 +5 格。</p>
+
+        <h3>👥 员工与前提</h3>
+        <p><b>🧽 保洁</b>（月薪 0.4 万）：需先有<b>保洁间</b>。日常打扫，保洁不足房间变脏。</p>
+        <p><b>🏛️ 前台</b>（0.6 万，解锁 5 万）：需一楼有<b>公共区</b>。提升等待体验。</p>
+        <p><b>🍜 厨师</b>（1.0 万，解锁 20 万）：需有<b>饭堂</b>。餐饮收入 +30% 且提升体验。</p>
+        <p><b>🎩 管家</b>（1.5 万，解锁 50 万）：解决客户问题/维修，客单价 +25%。</p>
+        <p><b>🚗 司机</b>（0.8 万，解锁 8 万）：需先买车（买车需停车位）。配合车辆接送机场/车站。</p>
+        <p><b>繁忙度</b>：各岗位分开计算，超过 80% 员工可能过劳/离职/摆烂。</p>
+
+        <h3>⭐ 评分与星级</h3>
+        <p>评分 = 体验 35% + 等待 20% + 风景 25% + 交通 20%（满分 5 星）。</p>
+        <p>星级越高 → 知名度越高 → 客流越多，也影响招聘质量。</p>
+
+        <h3>💰 金钱与定价</h3>
+        <p>初始资金 100 万；买地 + 盖房从里扣。收入 = 房费 + 餐饮 + 管家 + 接送；支出 = 工资 + 维护 + 水电。</p>
+        <p>定价系数 0.6~1.5 倍：太高客流下滑（弹性），<b>1.0~1.2 倍买点区</b>最稳。</p>
+
+        <h3>📅 时间、事件与天气</h3>
+        <p>真实日历（2026 年起）：国内节假日、大型活动、气象灾害；<b>淡旺季</b>：1-3、11-12 月淡季（客流 -10%），7-8、10 月旺季（客流 +25%）；<b>天气</b>：晴 +5%、阴 -3%、小雨 -8%。1x/2x/4x/8x 倍速。</p>
+        <p>每日自动结算；每月底会弹出月结算面板。</p>
+
+        <h3>🚗 车辆与接送</h3>
+        <p>停车场 → 买车（轿车/商务车/中巴）→ 雇司机 → 地图页可见接送路线与司机状态；每趟客收入 0.06 万/人。</p>
+
+        <h3>🧹 小店经营小助手</h3>
+        <p>左下角「助手」tab 会根据当前经营状态给出建议（房间快满、员工不足、房价偏高、脏房未打扫等）。</p>
+
+        <h3>🏆 通关条件</h3>
+        <p>回本 + 评分≥4.5 星 + 资产达到初始资金的 2 倍。资金低于 -60 万则闭店。</p>
+      </div>
+      <button class="btn-ghost" id="helpClose" type="button">我知道了</button>
+    </div>
+  </div>
+
+  <!-- 通关弹窗 -->
+  <div class="modal" id="winModal" hidden>
+    <div class="modal-card">
+      <h2>🎉 通关！</h2>
+      <p id="winText"></p>
+      <button class="btn-primary" id="winClose" type="button">继续经营</button>
+    </div>
+  </div>
+
+  <!-- 新手引导 -->
+  <div class="tutorial-mask" id="tutorialMask" hidden>
+    <div class="tutorial-tip">
+      <div class="tut-step" id="tutStep">1 / 5</div>
+      <h3 id="tutTitle">画第一间房</h3>
+      <p id="tutText">点「房间」工具，在中间网格拖拽画客房</p>
+      <div class="tut-actions">
+        <button class="btn-ghost" id="tutSkip" type="button">跳过</button>
+        <button class="btn-primary tut-next" id="tutNext" type="button">下一步</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script>
+    (function () {
+      var ak = (window.APP_CONFIG && window.APP_CONFIG.baiduAK) || "";
+      document.write('<script src="https://api.map.baidu.com/api?v=4.0&ak=' + encodeURIComponent(ak) + '"><\/script>');
+    })();
+  </script>
+  <script src="js/balance.js"></script>
+  <script src="js/cities.js"></script>
+  <script src="js/cities-map.js"></script>
+  <script src="js/transportData.js"></script>
+  <script src="js/scenicData.js"></script>
+  <script src="js/poly.js"></script>
+  <script src="js/city-tier.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
